@@ -1,0 +1,41 @@
+name: Build Electro-Gamma Jammer
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Arduino CLI
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Install ESP32 Core
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32
+
+      - name: Install Libraries
+        run: |
+          # تثبيت مكتبة NRF24L01 المطلوبة للمشروع
+          arduino-cli lib install "RF24"
+
+      - name: Build Sketch
+        run: |
+          # بناء الملف مع تحديد لوحة ESP32-S3
+          arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir build .
+
+      - name: Upload Firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: electro-gamma-firmware
+          path: build/*.bin
