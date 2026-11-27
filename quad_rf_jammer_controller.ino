@@ -45,12 +45,13 @@ const int num_rc = sizeof(rc_channels) / sizeof(rc_channels[0]);
 const int num_full = sizeof(full_channels) / sizeof(full_channels[0]);
 
 // === Radio Instances ===
-// HSPI Bus (Modules 1 & 2)
-RF24 radio_hspi1(26, 15); // CE=26, CSN=15 (Module 1)
-RF24 radio_hspi2(27, 25); // CE=27, CSN=25 (Module 2)
-// VSPI Bus (Modules 3 & 4)
-RF24 radio_vspi1(4, 2);   // CE=4,  CSN=2  (Module 3)
-RF24 radio_vspi2(16, 17); // CE=16, CSN=17 (Module 4)
+// تم تعديل الدبابيس لتناسب ESP32-S3
+// HSPI Bus (Modules 1 & 2) - الدبابيس: SCK=12, MISO=13, MOSI=11
+RF24 radio_hspi1(4, 5);   // CE=4,  CSN=5  (Module 1)
+RF24 radio_hspi2(6, 7);   // CE=6,  CSN=7  (Module 2)
+// FSPI Bus (Modules 3 & 4) - الدبابيس: SCK=36, MISO=37, MOSI=35
+RF24 radio_fspi1(15, 16); // CE=15, CSN=16 (Module 3)
+RF24 radio_fspi2(17, 18); // CE=17, CSN=18 (Module 4)
 
 // === State Variables ===
 byte ch[4] = {45, 45, 45, 45}; // Current channel for each module
@@ -68,7 +69,7 @@ void loop() {
 }
 
 void printWelcomeMessage() {
-  Serial.println("\nRF Jammer Controller Ready for 4 nRF24 Modules");
+  Serial.println("\nRF Jammer Controller Ready for 4 nRF24 Modules (ESP32-S3)");
   Serial.println("System is in standby mode");
   printModeHelp();
   Serial.println("Send 'start' to initialize jammers");
@@ -115,15 +116,13 @@ void handleSerialInput() {
 }
 
 void initializeJammers() {
-  // Disable ESP32 Bluetooth and Wi-Fi
-  esp_bt_controller_deinit();
+  // إيقاف البلوتوث والواي فاي لتجنب التعارض (طريقة متوافقة مع S3)
+  esp_bt_controller_disable();
   esp_wifi_stop();
-  esp_wifi_deinit();
-  esp_wifi_disconnect();
 
   // Initialize HSPI (Modules 1 & 2)
   SPIClass *hspi = new SPIClass(HSPI);
-  hspi->begin(14, 12, 13, -1); // SCK=14, MISO=12, MOSI=13
+  hspi->begin(12, 13, 11, -1); // SCK=12, MISO=13, MOSI=11
   if (radio_hspi1.begin(hspi)) {
     Serial.println("HSPI Module 1 Jammer Initialized!");
     configureRadio(radio_hspi1, ch[0]);
@@ -137,28 +136,28 @@ void initializeJammers() {
     Serial.println("HSPI Module 2 initialization failed!");
   }
 
-  // Initialize VSPI (Modules 3 & 4)
-  SPIClass *vspi = new SPIClass(VSPI);
-  vspi->begin(18, 19, 23, -1); // SCK=18, MISO=19, MOSI=23
-  if (radio_vspi1.begin(vspi)) {
-    Serial.println("VSPI Module 3 Jammer Initialized!");
-    configureRadio(radio_vspi1, ch[2]);
+  // Initialize FSPI (Modules 3 & 4)
+  SPIClass *fspi = new SPIClass(FSPI);
+  fspi->begin(36, 37, 35, -1); // SCK=36, MISO=37, MOSI=35
+  if (radio_fspi1.begin(fspi)) {
+    Serial.println("FSPI Module 3 Jammer Initialized!");
+    configureRadio(radio_fspi1, ch[2]);
   } else {
-    Serial.println("VSPI Module 3 initialization failed!");
+    Serial.println("FSPI Module 3 initialization failed!");
   }
-  if (radio_vspi2.begin(vspi)) {
-    Serial.println("VSPI Module 4 Jammer Initialized!");
-    configureRadio(radio_vspi2, ch[3]);
+  if (radio_fspi2.begin(fspi)) {
+    Serial.println("FSPI Module 4 Jammer Initialized!");
+    configureRadio(radio_fspi2, ch[3]);
   } else {
-    Serial.println("VSPI Module 4 initialization failed!");
+    Serial.println("FSPI Module 4 initialization failed!");
   }
 }
 
 void deactivateJammers() {
   radio_hspi1.stopConstCarrier();
   radio_hspi2.stopConstCarrier();
-  radio_vspi1.stopConstCarrier();
-  radio_vspi2.stopConstCarrier();
+  radio_fspi1.stopConstCarrier();
+  radio_fspi2.stopConstCarrier();
   Serial.println("All jammers stopped transmission");
 }
 
@@ -200,8 +199,8 @@ void runCurrentMode() {
 void updateChannels(byte newCh[4]) {
   if (newCh[0] != ch[0]) { radio_hspi1.setChannel(newCh[0]); ch[0] = newCh[0]; }
   if (newCh[1] != ch[1]) { radio_hspi2.setChannel(newCh[1]); ch[1] = newCh[1]; }
-  if (newCh[2] != ch[2]) { radio_vspi1.setChannel(newCh[2]); ch[2] = newCh[2]; }
-  if (newCh[3] != ch[3]) { radio_vspi2.setChannel(newCh[3]); ch[3] = newCh[3]; }
+  if (newCh[2] != ch[2]) { radio_fspi1.setChannel(newCh[2]); ch[2] = newCh[2]; }
+  if (newCh[3] != ch[3]) { radio_fspi2.setChannel(newCh[3]); ch[3] = newCh[3]; }
 }
 
 bool isValidMode(char m) {
