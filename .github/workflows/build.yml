@@ -15,7 +15,8 @@ jobs:
       - name: Install Arduino CLI
         run: |
           curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-          echo "$HOME/bin" >> $GITHUB_PATH
+          mv bin/arduino-cli /usr/local/bin/
+          arduino-cli version
 
       - name: Install ESP32 Core
         run: |
@@ -26,12 +27,10 @@ jobs:
 
       - name: Install Libraries
         run: |
-          # تثبيت مكتبة NRF24L01 المطلوبة للمشروع
           arduino-cli lib install "RF24"
 
       - name: Build Sketch
         run: |
-          # بناء الملف مع تحديد لوحة ESP32-S3
           arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir build .
 
       - name: Upload Firmware
