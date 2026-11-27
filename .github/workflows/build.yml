@@ -31,8 +31,13 @@ jobs:
 
       - name: Compile Sketch
         run: |
-          # نقوم بتجميع الملف الموجود في المستودع مباشرة
-          arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir build ./
+          # إنشاء مجلد مؤقت يحمل نفس اسم الملف (لأن أردوينو يشترط تطابق اسم المجلد مع الملف)
+          mkdir -p build_temp/quad_rf_jammer_controller
+          # نسخ الملف إلى المجلد المؤقت
+          cp quad_rf_jammer_controller.ino build_temp/quad_rf_jammer_controller/
+          # الانتقال إلى المجلد المؤقت وتجميع المشروع
+          cd build_temp/quad_rf_jammer_controller
+          arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir ../../build .
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
