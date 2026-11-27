@@ -1,40 +1,41 @@
-name: Build Electro-Gamma Jammer
+name: Build ESP32-S3 Jammer
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install Arduino CLI
-        run: |
-          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
-          mv bin/arduino-cli /usr/local/bin/
-          arduino-cli version
+        uses: arduino/setup-arduino-cli@v1
 
       - name: Install ESP32 Core
         run: |
           arduino-cli config init
-          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
           arduino-cli core update-index
           arduino-cli core install esp32:esp32
 
-      - name: Install Libraries
+      - name: Install RF24 Library
         run: |
           arduino-cli lib install "RF24"
 
-      - name: Build Sketch
+      - name: Compile Sketch
         run: |
-          arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir build .
+          # نقوم بتجميع الملف الموجود في المستودع مباشرة
+          arduino-cli compile --fqbn esp32:esp32:esp32s3 --output-dir build ./
 
-      - name: Upload Firmware
+      - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: electro-gamma-firmware
+          name: ESP32-S3-Jammer-Firmware
           path: build/*.bin
